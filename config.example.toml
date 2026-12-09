@@ -1,5 +1,5 @@
-# ProjectHub Configuration
-# Copy this to ~/.config/projecthub/config.toml and modify as needed
+# gitdeath Configuration
+# Copy this to ~/.config/gitdeath/config.toml and modify as needed
 
 # Server settings
 host = "127.0.0.1"
@@ -32,10 +32,57 @@ ignore_globs = [
 active_threshold_days = 7
 idle_threshold_days = 14
 
-# Ollama settings for AI summaries (optional)
+# AI Provider settings for summary generation
+[ai]
+# Active provider: "ollama", "gemini", or "nvidia"
+active_provider = "ollama"
+
+# Ollama settings (local)
 ollama_url = "http://127.0.0.1:11434"
 ollama_model = "llama3.1:8b"
 ollama_timeout_seconds = 30
 
+# Gemini settings (Google AI)
+gemini_api_key = ""  # Get from https://aistudio.google.com/app/apikey
+gemini_model = "gemini-1.5-flash"
+gemini_timeout_seconds = 30
+
+# NVIDIA settings (NVIDIA API)
+nvidia_api_key = ""  # Get from https://build.nvidia.com/explore/discover
+nvidia_model = "nvidia/nemotron-3-ultra"
+nvidia_base_url = "https://integrate.api.nvidia.com/v1"
+nvidia_timeout_seconds = 60
+
+# Summary settings
+summary_timeout_seconds = 30
+summary_max_tokens = 200
+
+# Gitea settings (for scanning repos from a Gitea instance)
+[gitea]
+# Enable Gitea integration
+enabled = false
+
+# Gitea server URL (e.g., "https://git.example.com" or "http://127.0.0.1:3000")
+url = "http://127.0.0.1:3000"
+
+# API token (create in Gitea user settings -> Applications -> Generate Token)
+api_token = ""
+
+# Username/organization to scan (optional - scans all accessible if empty)
+username = ""
+
+# Include private repos
+include_private = true
+
+# Include forks
+include_forks = false
+
+# Timeout for API requests (seconds)
+timeout_seconds = 30
+
 # Editor command for "Open in editor" button
 editor_command = "code"
+
+# Status thresholds (days since last commit)
+active_threshold_days = 7
+idle_threshold_days = 14

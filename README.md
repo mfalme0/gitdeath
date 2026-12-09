@@ -1,4 +1,4 @@
-# ProjectHub
+# gitdeath
 
 A local, self-hosted dashboard that scans folders on your machine and keeps an up-to-date picture of all your side projects. No manual data entry required.
 
@@ -10,7 +10,7 @@ A local, self-hosted dashboard that scans folders on your machine and keeps an u
 - **Incremental Scans**: Only re-scans repos that have changed since last scan
 - **AI Summaries**: Optional one-sentence summaries via local Ollama (fully works without it)
 - **Web Dashboard**: Clean, accessible React frontend served by FastAPI
-- **Single Command**: Run with `python -m projecthub` on port 8787
+- **Single Command**: Run with `gitdeath` on port 8787
 
 ## Quick Start
 
@@ -19,26 +19,26 @@ A local, self-hosted dashboard that scans folders on your machine and keeps an u
 pip install -e ".[dev]"
 
 # Install frontend dependencies
-cd projecthub/frontend && npm install && cd ../..
+cd gitdeath/frontend && npm install && cd ../..
 
 # Build frontend
-cd projecthub/frontend && npm run build && cd ../..
+cd gitdeath/frontend && npm run build && cd ../..
 
 # Initialize database
-python -m projecthub init-db
+gitdeath init-db
 
 # Add watched folders
-python -m projecthub folders --add ~/projects
+gitdeath folders --add ~/projects
 
 # Start server
-python -m projecthub serve
+gitdeath serve
 ```
 
 Then open http://127.0.0.1:8787 in your browser.
 
 ## Configuration
 
-Create `~/.config/projecthub/config.toml` (copy from `config.example.toml`):
+Create `~/.config/gitdeath/config.toml` (copy from `config.example.toml`):
 
 ```toml
 folders = ["~/projects", "~/work/side"]
@@ -50,48 +50,48 @@ ollama_model = "llama3.1:8b"
 editor_command = "code"
 ```
 
-All settings can also be set via environment variables with `PROJECTHUB_` prefix (e.g., `PROJECTHUB_PORT=9000`).
+All settings can also be set via environment variables with `GITDEATH_` prefix (e.g., `GITDEATH_PORT=9000`).
 
 ## CLI Commands
 
 ```bash
 # Start web server
-python -m projecthub serve [--host HOST] [--port PORT] [--reload]
+gitdeath serve [--host HOST] [--port PORT] [--reload]
 
 # Scan all watched folders
-python -m projecthub scan [--force]
+gitdeath scan [--force]
 
 # Manage watched folders
-python -m projecthub folders --list
-python -m projecthub folders --add ~/projects
-python -m projecthub folders --remove ~/old-projects
+gitdeath folders --list
+gitdeath folders --add ~/projects
+gitdeath folders --remove ~/old-projects
 
 # View/modify config
-python -m projecthub config --show
-python -m projecthub config --set scan_interval_minutes=60
+gitdeath config --show
+gitdeath config --set scan_interval_minutes=60
 
 # Initialize database
-python -m projecthub init-db
+gitdeath init-db
 
 # Show version
-python -m projecthub version
+gitdeath version
 ```
 
 ## Systemd Service (Auto-start)
 
 ```bash
 # Copy service file
-cp projecthub.service ~/.config/systemd/user/projecthub.service
+cp gitdeath.service ~/.config/systemd/user/gitdeath.service
 
 # Enable and start
 systemctl --user daemon-reload
-systemctl --user enable --now projecthub
+systemctl --user enable --now gitdeath
 
 # Check status
-systemctl --user status projecthub
+systemctl --user status gitdeath
 
 # View logs
-journalctl --user -u projecthub -f
+journalctl --user -u gitdeath -f
 ```
 
 ## Dashboard Pages
@@ -107,22 +107,22 @@ journalctl --user -u projecthub -f
 
 ```bash
 # Backend linting
-ruff check projecthub/
+ruff check gitdeath/
 
 # Type checking
-mypy projecthub/
+mypy gitdeath/
 
 # Run tests
 pytest
 
 # Frontend dev server (with API proxy)
-cd projecthub/frontend && npm run dev
+cd gitdeath/frontend && npm run dev
 ```
 
 ## Architecture
 
 ```
-projecthub/
+gitdeath/
 ├── main.py              # FastAPI app factory
 ├── config.py            # Configuration management
 ├── __main__.py          # CLI entrypoint

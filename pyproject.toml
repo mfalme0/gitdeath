@@ -1,5 +1,5 @@
 [project]
-name = "projecthub"
+name = "gitdeath"
 version = "0.1.0"
 description = "Local dashboard for all your side projects"
 readme = "README.md"
@@ -41,7 +41,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["projecthub*"]
+include = ["gitdeath*"]
 
 [tool.ruff]
 line-length = 100

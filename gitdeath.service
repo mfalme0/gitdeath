@@ -1,0 +1,25 @@
+[Unit]
+Description=gitdeath - Local project dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=%h
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONPATH=%h/.local/lib/python3.12/site-packages
+ExecStart=%h/.local/bin/python -m gitdeath serve
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.config/gitdeath %h/.local/share/gitdeath
+
+[Install]
+WantedBy=default.target
