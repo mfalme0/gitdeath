@@ -1,4 +1,5 @@
 // ProjectDetail page
+import React from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useProject, useOpenInEditor } from '../hooks/useProjects'
 import { StatusPill, LanguageChips, CommitChart, TodoList, BranchList } from '../components'

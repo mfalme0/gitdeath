@@ -1,8 +1,10 @@
 // LanguageChips component
-import type { Language } from '../api'
+import type { Language, LanguageStats } from '../api'
+
+type LanguageChipData = Language | LanguageStats
 
 interface LanguageChipsProps {
-  languages: Language[]
+  languages: LanguageChipData[]
   max?: number
 }
 
@@ -13,7 +15,7 @@ export function LanguageChips({ languages, max = 5 }: LanguageChipsProps) {
   return (
     <div className="flex flex-wrap gap-2">
       {displayLangs.map(lang => (
-        <span key={lang.name} className="chip" title={`${lang.percentage}% (${lang.lines} lines)`}>
+        <span key={lang.name} className="chip" title={`${lang.percentage}% (${'lines' in lang ? lang.lines : lang.total_lines} lines)`}>
           {lang.name}
         </span>
       ))}
