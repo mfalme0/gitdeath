@@ -1,0 +1,41 @@
+# ProjectHub Configuration
+# Copy this to ~/.config/projecthub/config.toml and modify as needed
+
+# Server settings
+host = "127.0.0.1"
+port = 8787
+
+# Watched folders (absolute paths, tilde expanded)
+# Example:
+# folders = ["~/projects", "~/work/side"]
+folders = []
+
+# Scan interval in minutes
+scan_interval_minutes = 30
+
+# Directories/patterns to ignore during discovery
+ignore_globs = [
+  "node_modules",
+  ".venv",
+  "venv",
+  "target",
+  "dist",
+  "build",
+  ".git",
+  "__pycache__",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".ruff_cache",
+]
+
+# Status thresholds (days since last commit)
+active_threshold_days = 7
+idle_threshold_days = 14
+
+# Ollama settings for AI summaries (optional)
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "llama3.1:8b"
+ollama_timeout_seconds = 30
+
+# Editor command for "Open in editor" button
+editor_command = "code"
