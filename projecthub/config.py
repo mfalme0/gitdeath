@@ -116,7 +116,11 @@ def save_config(config: Config) -> None:
     config_path = _config_file_path()
     config_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Only save non-default values
-    data = config.model_dump(exclude_unset=True)
+    # Save all fields (exclude_unset=True doesn't work well with mutable defaults like lists)
+    data = config.model_dump()
     with config_path.open("wb") as f:
         tomli_w.dump(data, f)
+
+    # Update the global cached config
+    global _config
+    _config = config

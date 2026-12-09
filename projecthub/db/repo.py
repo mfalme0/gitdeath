@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import List, Optional, Sequence
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete
 from sqlalchemy.orm import Session
 
 from projecthub.db.models import (
@@ -149,9 +149,7 @@ def get_daily_commits(
 def replace_todos(session: Session, project_id: int, todos: List[Todo]) -> None:
     """Replace all TODOs for a project."""
     # Delete existing
-    session.execute(
-        select(Todo).where(Todo.project_id == project_id)
-    ).delete()
+    session.execute(delete(Todo).where(Todo.project_id == project_id))
 
     # Insert new
     for todo in todos:
@@ -179,9 +177,7 @@ def get_todo_counts_by_kind(session: Session, project_id: int) -> dict[str, int]
 # Languages
 def replace_languages(session: Session, project_id: int, languages: List[Language]) -> None:
     """Replace all languages for a project."""
-    session.execute(
-        select(Language).where(Language.project_id == project_id)
-    ).delete()
+    session.execute(delete(Language).where(Language.project_id == project_id))
 
     for lang in languages:
         lang.project_id = project_id

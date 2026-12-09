@@ -120,12 +120,12 @@ def test_extract_project_facts(temp_git_repo: Path):
 
 
 def test_should_ignore():
-    """Test ignore glob matching."""
+    """Test ignore glob matching - only directory names are ignored, not paths containing them."""
     from pathlib import Path
     ignore = ["node_modules", ".venv", "dist"]
 
     assert should_ignore(Path("/path/node_modules"), ignore)
-    assert should_ignore(Path("/path/to/node_modules/file.js"), ignore)
+    assert not should_ignore(Path("/path/to/node_modules/file.js"), ignore)
     assert should_ignore(Path("/path/.venv"), ignore)
     assert should_ignore(Path("/path/dist"), ignore)
     assert not should_ignore(Path("/path/src"), ignore)

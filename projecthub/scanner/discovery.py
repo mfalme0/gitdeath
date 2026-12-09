@@ -12,7 +12,7 @@ def should_ignore(path: Path, ignore_globs: List[str]) -> bool:
     """Check if a path should be ignored."""
     name = path.name
     for glob in ignore_globs:
-        if glob in str(path) or name == glob:
+        if name == glob:
             return True
     return False
 
@@ -20,6 +20,11 @@ def should_ignore(path: Path, ignore_globs: List[str]) -> bool:
 def find_repos(root: Path, ignore_globs: List[str]) -> List[Path]:
     """Find all git repos under a root directory."""
     repos = []
+
+    # First check if the root itself is a git repo
+    if is_git_repo(root):
+        repos.append(root)
+        return repos
 
     try:
         for entry in root.iterdir():
