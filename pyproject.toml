@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "projecthub"
 version = "0.1.0"
 description = "Local dashboard for all your side projects"
@@ -8,15 +8,17 @@ license = {text = "MIT"}
 authors = [{name = "Joe", email = "joe@example.com"}]
 classifiers = [
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "License :: OSI Approved :: MIT License",
 ]
 
 dependencies = [
     "fastapi==0.111.0",
     "uvicorn[standard]==0.30.1",
-    "sqlmodel==0.0.14",
+    "sqlmodel==0.0.22",
     "apscheduler==3.10.4",
-    "pydantic==2.7.4",
+    "pydantic>=2.9.0",
     "pydantic-settings==2.3.4",
     "tomli-w==1.0.0",
     "typer[all]==0.12.3",

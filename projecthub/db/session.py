@@ -6,10 +6,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Generator, Optional
 
-from sqlmodel import Session, SQLModel, create_engine, text
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
 from projecthub.config import get_config
-from projecthub.db.models import *  # noqa: F403,F401
+from projecthub.db.models import Base  # noqa: F403,F401
 
 _engine = None
 
@@ -42,7 +43,7 @@ def _create_engine() -> "Engine":
 def create_db_and_tables() -> None:
     """Create all tables."""
     engine = get_engine()
-    SQLModel.metadata.create_all(engine)
+    Base.metadata.create_all(engine)
 
 
 def get_session() -> Generator[Session, None, None]:

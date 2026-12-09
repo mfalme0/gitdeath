@@ -1,12 +1,28 @@
-"""SQLModel database models."""
+"""SQLAlchemy 2.0 database models."""
 from __future__ import annotations
 
 from datetime import datetime
 from typing import Optional, List
-from sqlmodel import Field, Relationship, SQLModel, Index
+from sqlalchemy import ForeignKey, Index, String, Text, Integer, DateTime, Float
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+__all__ = [
+    "Base",
+    "Project",
+    "DailyCommit",
+    "Todo",
+    "Language",
+    "Scan",
+    "Summary",
+    "WatchedFolder",
+]
 
 
-class Project(SQLModel, table=True):
+class Base(DeclarativeBase):
+    pass
+
+
+class Project(Base):
     """A git repository project."""
 
     __tablename__ = "projects"
@@ -15,53 +31,53 @@ class Project(SQLModel, table=True):
         Index("ix_projects_status", "status"),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    name: str
-    path: str
-    remote_url: Optional[str] = None
+    id: Mapped[Optional[int]] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(255))
+    path: Mapped[str] = mapped_column(String(500), unique=True)
+    remote_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
     # Git state
-    current_branch: Optional[str] = None
-    branches: str = "[]"  # JSON list of branch names
-    is_dirty: bool = False
-    ahead: int = 0
-    behind: int = 0
+    current_branch: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    branches: Mapped[str] = mapped_column(Text, default="[]")  # JSON list of branch names
+    is_dirty: Mapped[bool] = mapped_column(default=False)
+    ahead: Mapped[int] = mapped_column(default=0)
+    behind: Mapped[int] = mapped_column(default=0)
 
     # Last commit
-    last_commit_sha: Optional[str] = None
-    last_commit_date: Optional[datetime] = None
-    last_commit_author: Optional[str] = None
-    last_commit_message: Optional[str] = None
+    last_commit_sha: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    last_commit_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    last_commit_author: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    last_commit_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Commit counts
-    commits_7d: int = 0
-    commits_30d: int = 0
-    commits_90d: int = 0
+    commits_7d: Mapped[int] = mapped_column(default=0)
+    commits_30d: Mapped[int] = mapped_column(default=0)
+    commits_90d: Mapped[int] = mapped_column(default=0)
 
     # Status
-    status: str = "unknown"  # active, idle, stale, unknown
+    status: Mapped[str] = mapped_column(String(20), default="unknown")  # active, idle, stale, unknown
 
     # README
-    readme_excerpt: Optional[str] = None
-    has_readme: bool = False
+    readme_excerpt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    has_readme: Mapped[bool] = mapped_column(default=False)
 
     # Manifest
-    manifest_type: Optional[str] = None  # package.json, pyproject.toml, etc.
-    manifest_data: str = "{}"  # JSON
+    manifest_type: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    manifest_data: Mapped[str] = mapped_column(Text, default="{}")  # JSON
 
     # Timestamps
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
-    scanned_at: Optional[datetime] = None
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    scanned_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     # Relationships
-    daily_commits: List["DailyCommit"] = Relationship(back_populates="project")
-    todos: List["Todo"] = Relationship(back_populates="project")
-    languages: List["Language"] = Relationship(back_populates="project")
-    summary: Optional["Summary"] = Relationship(back_populates="project")
+    daily_commits: Mapped[List["DailyCommit"]] = relationship(back_populates="project", lazy="selectin")
+    todos: Mapped[List["Todo"]] = relationship(back_populates="project", lazy="selectin")
+    languages: Mapped[List["Language"]] = relationship(back_populates="project", lazy="selectin")
+    summary: Mapped[Optional["Summary"]] = relationship(back_populates="project", lazy="selectin")
 
 
-class DailyCommit(SQLModel, table=True):
+class DailyCommit(Base):
     """Daily commit count for a project."""
 
     __tablename__ = "daily_commits"
@@ -69,15 +85,15 @@ class DailyCommit(SQLModel, table=True):
         Index("ix_daily_commits_project_date", "project_id", "date", unique=True),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    project_id: int = Field(foreign_key="projects.id", ondelete="CASCADE")
-    date: str  # YYYY-MM-DD
-    count: int = 0
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    date: Mapped[str] = mapped_column(String(10))  # YYYY-MM-DD
+    count: Mapped[int] = mapped_column(default=0)
 
-    project: Optional[Project] = Relationship(back_populates="daily_commits")
+    project: Mapped["Project"] = relationship(back_populates="daily_commits", lazy="selectin")
 
 
-class Todo(SQLModel, table=True):
+class Todo(Base):
     """A TODO/FIXME/HACK comment."""
 
     __tablename__ = "todos"
@@ -86,17 +102,17 @@ class Todo(SQLModel, table=True):
         Index("ix_todos_kind", "kind"),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    project_id: int = Field(foreign_key="projects.id", ondelete="CASCADE")
-    file: str
-    line: int
-    kind: str  # TODO, FIXME, HACK
-    text: str
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    file: Mapped[str] = mapped_column(String(500))
+    line: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(20))  # TODO, FIXME, HACK
+    text: Mapped[str] = mapped_column(Text)
 
-    project: Optional[Project] = Relationship(back_populates="todos")
+    project: Mapped["Project"] = relationship(back_populates="todos", lazy="selectin")
 
 
-class Language(SQLModel, table=True):
+class Language(Base):
     """Language statistics for a project."""
 
     __tablename__ = "languages"
@@ -104,16 +120,16 @@ class Language(SQLModel, table=True):
         Index("ix_languages_project", "project_id"),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    project_id: int = Field(foreign_key="projects.id", ondelete="CASCADE")
-    name: str
-    lines: int
-    percentage: float = 0.0
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(50))
+    lines: Mapped[int] = mapped_column(Integer)
+    percentage: Mapped[float] = mapped_column(Float, default=0.0)
 
-    project: Optional[Project] = Relationship(back_populates="languages")
+    project: Mapped["Project"] = relationship(back_populates="languages", lazy="selectin")
 
 
-class Scan(SQLModel, table=True):
+class Scan(Base):
     """A scan run record."""
 
     __tablename__ = "scans"
@@ -121,16 +137,16 @@ class Scan(SQLModel, table=True):
         Index("ix_scans_started_at", "started_at"),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    started_at: datetime = Field(default_factory=datetime.utcnow)
-    finished_at: Optional[datetime] = None
-    repos_found: int = 0
-    repos_scanned: int = 0
-    errors: str = "[]"  # JSON list of error strings
-    status: str = "running"  # running, completed, failed
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    repos_found: Mapped[int] = mapped_column(default=0)
+    repos_scanned: Mapped[int] = mapped_column(default=0)
+    errors: Mapped[str] = mapped_column(Text, default="[]")  # JSON list of error strings
+    status: Mapped[str] = mapped_column(String(20), default="running")  # running, completed, failed
 
 
-class Summary(SQLModel, table=True):
+class Summary(Base):
     """AI-generated summary for a project."""
 
     __tablename__ = "summaries"
@@ -138,16 +154,16 @@ class Summary(SQLModel, table=True):
         Index("ix_summaries_project", "project_id", unique=True),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    project_id: int = Field(foreign_key="projects.id", ondelete="CASCADE", unique=True)
-    head_sha: str
-    text: str
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), unique=True)
+    head_sha: Mapped[str] = mapped_column(String(64))
+    text: Mapped[str] = mapped_column(Text)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
-    project: Optional[Project] = Relationship(back_populates="summary")
+    project: Mapped["Project"] = relationship(back_populates="summary", lazy="selectin")
 
 
-class WatchedFolder(SQLModel, table=True):
+class WatchedFolder(Base):
     """A watched folder configuration."""
 
     __tablename__ = "watched_folders"
@@ -155,7 +171,7 @@ class WatchedFolder(SQLModel, table=True):
         Index("ix_watched_folders_path", "path", unique=True),
     )
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    path: str
-    enabled: bool = True
-    added_at: datetime = Field(default_factory=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    path: Mapped[str] = mapped_column(String(500), unique=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    added_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

@@ -38,18 +38,17 @@ class ExtractedFacts:
     languages: List[Language]
 
 
-def determine_status(last_commit_date: Optional[datetime]) -> str:
+def determine_status(last_commit_date: Optional[datetime], active_threshold: int = 7, idle_threshold: int = 14) -> str:
     """Determine project status from last commit date."""
     if not last_commit_date:
         return "unknown"
 
-    config = get_config()
     now = datetime.utcnow()
     days_since = (now - last_commit_date).days
 
-    if days_since < config.active_threshold_days:
+    if days_since < active_threshold:
         return "active"
-    elif days_since < config.idle_threshold_days:
+    elif days_since < idle_threshold:
         return "idle"
     else:
         return "stale"
@@ -81,7 +80,8 @@ def extract_project_facts(repo_path: Path) -> Optional[ExtractedFacts]:
         commit_counts = get_commit_counts(repo_path, [7, 30, 90])
 
         # Status
-        status = determine_status(last_commit_date)
+        config = get_config()
+        status = determine_status(last_commit_date, config.active_threshold_days, config.idle_threshold_days)
 
         # README
         has_readme, readme_excerpt = extract_readme(repo_path)
@@ -145,7 +145,7 @@ def extract_project_facts(repo_path: Path) -> Optional[ExtractedFacts]:
         )
 
     except Exception as e:
-        logger.error("Failed to extract facts from %s: %s", repo_path, e)
+        logger.exception("Failed to extract facts from %s", repo_path)
         return None
 
 

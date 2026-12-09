@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from projecthub.api.deps import get_db, get_scanner
 from projecthub.api.schemas import ScanStatusOut, ScanTriggerOut
@@ -54,11 +55,10 @@ def get_scan_history(
 ):
     """Get scan history."""
     from projecthub.db.models import Scan
-    from sqlmodel import select
 
-    scans = session.exec(
+    scans = session.execute(
         select(Scan).order_by(Scan.started_at.desc()).limit(limit)
-    ).all()
+    ).scalars().all()
 
     return [
         {

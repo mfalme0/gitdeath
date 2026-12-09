@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import Generator
 
 import pytest
-from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
-from projecthub.db.models import *  # noqa: F403,F401
+from projecthub.db.models import Base
 from projecthub.db.session import get_engine
 
 
@@ -22,7 +23,7 @@ def temp_db() -> Generator[Path, None, None]:
     import projecthub.db.session as session_module
     original_engine = session_module._engine
     session_module._engine = create_engine(f"sqlite:///{db_path}?journal_mode=WAL")
-    SQLModel.metadata.create_all(session_module._engine)
+    Base.metadata.create_all(session_module._engine)
 
     yield db_path
 

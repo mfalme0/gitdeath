@@ -2,13 +2,19 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import List, Optional
 
-import tomli
 import tomli_w
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Use standard library tomllib (Python 3.11+) or tomli backport
+if sys.version_info >= (3, 11):
+    import tomllib as tomli
+else:
+    import tomli
 
 
 class Config(BaseSettings):
@@ -113,4 +119,4 @@ def save_config(config: Config) -> None:
     # Only save non-default values
     data = config.model_dump(exclude_unset=True)
     with config_path.open("wb") as f:
-        tomli_w.dump(data)
+        tomli_w.dump(data, f)

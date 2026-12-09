@@ -106,7 +106,8 @@ def get_status(path: Path) -> Tuple[bool, int, int]:
     behind = 0
     branch = get_current_branch(path)
     if branch:
-        result = run_git(["rev-list", "--left-right", "--count", f"{branch}...@{u}"], path)
+        # @{{u}} is git shorthand for upstream branch; escape braces for f-string
+        result = run_git(["rev-list", "--left-right", "--count", f"{branch}...@{{u}}"], path)
         if result.success and result.stdout:
             parts = result.stdout.split("\t")
             if len(parts) == 2:
@@ -138,7 +139,7 @@ def get_commit_counts(path: Path, since_days: List[int]) -> dict[int, int]:
     """Get commit counts for various time windows."""
     counts = {}
     for days in since_days:
-        since = f"{days}.days.ago"
+        since = f"{days} days ago"
         result = run_git(
             ["log", "--oneline", f"--since={since}", "--format=%H"],
             path,
@@ -152,7 +153,7 @@ def get_commit_counts(path: Path, since_days: List[int]) -> dict[int, int]:
 
 def get_daily_commits(path: Path, weeks: int = 12) -> dict[str, int]:
     """Get daily commit counts for the last N weeks."""
-    since = f"{weeks}.weeks.ago"
+    since = f"{weeks} weeks ago"
     result = run_git(
         ["log", f"--since={since}", "--format=%ad", "--date=short"],
         path,
@@ -197,13 +198,28 @@ def get_head_sha(path: Path) -> Optional[str]:
 
 
 def get_working_tree_hash(path: Path) -> str:
-    """Get a hash representing the working tree state (tracked files only)."""
-    # Use git ls-files to get tracked files with their stage info
+    """Get a hash representing the working tree state (tracked files + unstaged changes)."""
+    import hashlib
+    
+    # Hash staged files (index)
     result = run_git(["ls-files", "-s"], path)
+    parts = []
     if result.success and result.stdout:
-        # Hash the output which includes mode, sha, stage, path
-        import hashlib
-        return hashlib.sha256(result.stdout.encode()).hexdigest()[:16]
+        parts.append(result.stdout)
+    
+    # Hash unstaged changes
+    result = run_git(["diff", "--name-only"], path)
+    if result.success and result.stdout:
+        parts.append("unstaged:" + result.stdout)
+    
+    # Hash untracked files
+    result = run_git(["ls-files", "--others", "--exclude-standard"], path)
+    if result.success and result.stdout:
+        parts.append("untracked:" + result.stdout)
+    
+    if parts:
+        combined = "\n".join(parts)
+        return hashlib.sha256(combined.encode()).hexdigest()[:16]
     return ""
 
 

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import List, Optional, Sequence
-from sqlmodel import Session, select, func, col
+from sqlalchemy import select, func
+from sqlalchemy.orm import Session
 
 from projecthub.db.models import (
     Project,
@@ -19,14 +20,15 @@ from projecthub.db.models import (
 # Project operations
 def upsert_project(session: Session, project: Project) -> Project:
     """Insert or update a project."""
-    existing = session.exec(
+    existing = session.execute(
         select(Project).where(Project.path == project.path)
-    ).first()
+    ).scalar_one_or_none()
 
     if existing:
         # Update fields
-        for key, value in project.model_dump(exclude={"id", "created_at"}).items():
-            setattr(existing, key, value)
+        for key, value in project.__dict__.items():
+            if key not in ("id", "created_at", "_sa_instance_state"):
+                setattr(existing, key, value)
         existing.updated_at = datetime.utcnow()
         session.add(existing)
         return existing
@@ -42,7 +44,7 @@ def get_project(session: Session, project_id: int) -> Optional[Project]:
 
 def get_project_by_path(session: Session, path: str) -> Optional[Project]:
     """Get a project by path."""
-    return session.exec(select(Project).where(Project.path == path)).first()
+    return session.execute(select(Project).where(Project.path == path)).scalar_one_or_none()
 
 
 def list_projects(
@@ -74,7 +76,7 @@ def list_projects(
         )
 
     stmt = stmt.order_by(Project.updated_at.desc()).limit(limit).offset(offset)
-    return session.exec(stmt).all()
+    return session.execute(stmt).scalars().all()
 
 
 def count_projects(
@@ -103,12 +105,12 @@ def count_projects(
             | (func.lower(Project.path).like(q_lower))
         )
 
-    return session.exec(stmt).one()
+    return session.execute(stmt).scalar_one()
 
 
 def get_projects_by_status(session: Session) -> dict[str, int]:
     """Get project counts grouped by status."""
-    results = session.exec(
+    results = session.execute(
         select(Project.status, func.count(Project.id)).group_by(Project.status)
     ).all()
     return {status: count for status, count in results}
@@ -118,12 +120,12 @@ def get_projects_by_status(session: Session) -> dict[str, int]:
 def upsert_daily_commits(session: Session, project_id: int, commits: dict[str, int]) -> None:
     """Upsert daily commit counts."""
     for date_str, count in commits.items():
-        existing = session.exec(
+        existing = session.execute(
             select(DailyCommit).where(
                 DailyCommit.project_id == project_id,
                 DailyCommit.date == date_str,
             )
-        ).first()
+        ).scalar_one_or_none()
 
         if existing:
             existing.count = count
@@ -136,18 +138,18 @@ def get_daily_commits(
 ) -> List[DailyCommit]:
     """Get daily commits for the last N days."""
     cutoff = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
-    return session.exec(
+    return session.execute(
         select(DailyCommit)
         .where(DailyCommit.project_id == project_id, DailyCommit.date >= cutoff)
         .order_by(DailyCommit.date)
-    ).all()
+    ).scalars().all()
 
 
 # TODOs
 def replace_todos(session: Session, project_id: int, todos: List[Todo]) -> None:
     """Replace all TODOs for a project."""
     # Delete existing
-    session.exec(
+    session.execute(
         select(Todo).where(Todo.project_id == project_id)
     ).delete()
 
@@ -159,14 +161,14 @@ def replace_todos(session: Session, project_id: int, todos: List[Todo]) -> None:
 
 def get_todos(session: Session, project_id: int) -> List[Todo]:
     """Get TODOs for a project."""
-    return session.exec(
+    return session.execute(
         select(Todo).where(Todo.project_id == project_id).order_by(Todo.file, Todo.line)
-    ).all()
+    ).scalars().all()
 
 
 def get_todo_counts_by_kind(session: Session, project_id: int) -> dict[str, int]:
     """Get TODO counts grouped by kind."""
-    results = session.exec(
+    results = session.execute(
         select(Todo.kind, func.count(Todo.id))
         .where(Todo.project_id == project_id)
         .group_by(Todo.kind)
@@ -177,7 +179,7 @@ def get_todo_counts_by_kind(session: Session, project_id: int) -> dict[str, int]
 # Languages
 def replace_languages(session: Session, project_id: int, languages: List[Language]) -> None:
     """Replace all languages for a project."""
-    session.exec(
+    session.execute(
         select(Language).where(Language.project_id == project_id)
     ).delete()
 
@@ -188,16 +190,16 @@ def replace_languages(session: Session, project_id: int, languages: List[Languag
 
 def get_languages(session: Session, project_id: int) -> List[Language]:
     """Get languages for a project."""
-    return session.exec(
+    return session.execute(
         select(Language)
         .where(Language.project_id == project_id)
         .order_by(Language.lines.desc())
-    ).all()
+    ).scalars().all()
 
 
 def get_all_languages_aggregated(session: Session) -> List[dict]:
     """Get aggregated language stats across all projects."""
-    results = session.exec(
+    results = session.execute(
         select(
             Language.name,
             func.sum(Language.lines).label("total_lines"),
@@ -245,15 +247,15 @@ def finish_scan(session: Session, scan_id: int, repos_found: int, repos_scanned:
 
 def get_latest_scan(session: Session) -> Optional[Scan]:
     """Get the most recent scan."""
-    return session.exec(select(Scan).order_by(Scan.started_at.desc())).first()
+    return session.execute(select(Scan).order_by(Scan.started_at.desc())).scalar_one_or_none()
 
 
 # Summaries
 def upsert_summary(session: Session, project_id: int, head_sha: str, text: str) -> Summary:
     """Insert or update a summary."""
-    existing = session.exec(
+    existing = session.execute(
         select(Summary).where(Summary.project_id == project_id)
-    ).first()
+    ).scalar_one_or_none()
 
     if existing:
         existing.head_sha = head_sha
@@ -269,15 +271,15 @@ def upsert_summary(session: Session, project_id: int, head_sha: str, text: str) 
 
 def get_summary(session: Session, project_id: int) -> Optional[Summary]:
     """Get summary for a project."""
-    return session.exec(
+    return session.execute(
         select(Summary).where(Summary.project_id == project_id)
-    ).first()
+    ).scalar_one_or_none()
 
 
 # Watched folders
 def list_watched_folders(session: Session) -> List[WatchedFolder]:
     """List all watched folders."""
-    return session.exec(select(WatchedFolder).order_by(WatchedFolder.added_at)).all()
+    return session.execute(select(WatchedFolder).order_by(WatchedFolder.added_at)).scalars().all()
 
 
 def add_watched_folder(session: Session, path: str) -> WatchedFolder:
@@ -306,22 +308,22 @@ def get_dashboard_stats(session: Session) -> dict:
     week_ago = now - timedelta(days=7)
     two_weeks_ago = now - timedelta(days=14)
 
-    total_projects = session.exec(select(func.count(Project.id))).one()
+    total_projects = session.execute(select(func.count(Project.id))).scalar_one()
 
-    committed_this_week = session.exec(
+    committed_this_week = session.execute(
         select(func.count(func.distinct(DailyCommit.project_id))).where(
             DailyCommit.date >= week_ago.strftime("%Y-%m-%d"),
             DailyCommit.count > 0,
         )
-    ).one()
+    ).scalar_one()
 
-    stale_count = session.exec(
+    stale_count = session.execute(
         select(func.count(Project.id)).where(
             Project.status == "stale",
         )
-    ).one()
+    ).scalar_one()
 
-    total_todos = session.exec(select(func.count(Todo.id))).one()
+    total_todos = session.execute(select(func.count(Todo.id))).scalar_one()
 
     return {
         "projects_tracked": total_projects,

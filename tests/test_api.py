@@ -1,13 +1,19 @@
 """Tests for the API endpoints."""
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 from projecthub.main import create_app
+from projecthub.db.models import Base
 from projecthub.db.session import get_session
 from projecthub.config import Config
+import projecthub.db.session as session_module
 
 
 @pytest.fixture
@@ -17,17 +23,45 @@ def app():
 
 
 @pytest.fixture
-def client(app):
+def temp_db():
+    """Create a temporary database for testing."""
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
+        db_path = Path(f.name)
+
+    # Override the engine
+    original_engine = session_module._engine
+    new_engine = create_engine(f"sqlite:///{db_path}?journal_mode=WAL")
+    session_module._engine = new_engine
+    from projecthub.db.models import Base, Project, DailyCommit, Todo, Language, Scan, Summary, WatchedFolder
+    # Ensure all models are registered
+    _ = [Project, DailyCommit, Todo, Language, Scan, Summary, WatchedFolder]
+    Base.metadata.create_all(new_engine)
+
+    yield db_path
+
+    # Cleanup - dispose engine before deleting file
+    new_engine.dispose()
+    session_module._engine = original_engine
+    # Give Windows time to release the file handle
+    import time
+    time.sleep(0.1)
+    db_path.unlink(missing_ok=True)
+
+
+@pytest.fixture
+def client(temp_db):
     """Create test client."""
+    from projecthub.main import create_app
+    app = create_app()
     return TestClient(app)
 
 
 @pytest.fixture
-def override_config():
+def override_config(temp_db):
     """Override config for testing."""
     from projecthub.config import _config
     original = _config
-    _config = Config(folders=[])
+    _config = Config(folders=[], db_path=str(temp_db))
     yield _config
     _config = original
 
