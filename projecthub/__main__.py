@@ -1,12 +1,11 @@
 """CLI entrypoint for ProjectHub."""
 from __future__ import annotations
 
-import asyncio
 import json
-import sys
 from pathlib import Path
+from typing import Optional
 
-import typer
+import click
 from rich.console import Console
 from rich.table import Table
 
@@ -17,20 +16,21 @@ from projecthub.scanner.discovery import discover_all_repos
 from projecthub.scanner.extract import extract_project_facts
 from projecthub.db.repo import upsert_project, upsert_daily_commits, replace_todos, replace_languages
 
-app = typer.Typer(
-    name="projecthub",
-    help="Local dashboard for all your side projects",
-    add_completion=False,
-)
 console = Console()
 
 
-@app.command()
-def serve(
-    host: str = typer.Option(None, "--host", "-h", help="Host to bind to"),
-    port: int = typer.Option(None, "--port", "-p", help="Port to bind to"),
-    reload: bool = typer.Option(False, "--reload", help="Enable auto-reload"),
-):
+@click.group()
+@click.version_option(version="0.1.0", prog_name="ProjectHub")
+def cli():
+    """Local dashboard for all your side projects."""
+    pass
+
+
+@cli.command()
+@click.option("--host", "-h", default=None, help="Host to bind to")
+@click.option("--port", "-p", default=None, type=int, help="Port to bind to")
+@click.option("--reload", is_flag=True, help="Enable auto-reload")
+def serve(host: Optional[str], port: Optional[int], reload: bool):
     """Start the ProjectHub web server."""
     import uvicorn
 
@@ -48,10 +48,9 @@ def serve(
     )
 
 
-@app.command()
-def scan(
-    force: bool = typer.Option(False, "--force", "-f", help="Force scan even if unchanged"),
-):
+@cli.command()
+@click.option("--force", "-f", is_flag=True, help="Force scan even if unchanged")
+def scan(force: bool):
     """Scan all watched folders for repositories."""
     config = get_config()
 
@@ -111,16 +110,15 @@ def scan(
                 console.print(f"  [red]{e}[/red]")
 
 
-@app.command()
-def folders(
-    list: bool = typer.Option(False, "--list", "-l", help="List watched folders"),
-    add: str = typer.Option(None, "--add", "-a", help="Add a folder to watch"),
-    remove: str = typer.Option(None, "--remove", "-r", help="Remove a folder by path"),
-):
+@cli.command()
+@click.option("--list", "-l", "list_folders", is_flag=True, help="List watched folders")
+@click.option("--add", "-a", default=None, help="Add a folder to watch")
+@click.option("--remove", "-r", default=None, help="Remove a folder by path")
+def folders(list_folders: bool, add: Optional[str], remove: Optional[str]):
     """Manage watched folders."""
     config = get_config()
 
-    if list or (not add and not remove):
+    if list_folders or (not add and not remove):
         if not config.folders:
             console.print("No watched folders configured.")
         else:
@@ -134,7 +132,7 @@ def folders(
         path = Path(add).expanduser().resolve()
         if not path.exists():
             console.print(f"[red]Path does not exist: {path}[/red]")
-            raise typer.Exit(1)
+            return
 
         if str(path) not in config.folders:
             config.folders.append(str(path))
@@ -154,11 +152,10 @@ def folders(
             console.print(f"[yellow]Not watching: {path}[/yellow]")
 
 
-@app.command()
-def config(
-    show: bool = typer.Option(False, "--show", "-s", help="Show current config"),
-    set: str = typer.Option(None, "--set", help="Set a config value (key=value)"),
-):
+@cli.command()
+@click.option("--show", "-s", is_flag=True, help="Show current config")
+@click.option("--set", "set_key", default=None, help="Set a config value (key=value)")
+def config(show: bool, set_key: Optional[str]):
     """Manage configuration."""
     config = get_config()
 
@@ -170,12 +167,12 @@ def config(
             table.add_row(key, str(value))
         console.print(table)
 
-    if set:
-        if "=" not in set:
+    if set_key:
+        if "=" not in set_key:
             console.print("[red]Format: key=value[/red]")
-            raise typer.Exit(1)
+            return
 
-        key, value = set.split("=", 1)
+        key, value = set_key.split("=", 1)
         if hasattr(config, key):
             # Try to convert to appropriate type
             field_type = type(getattr(config, key))
@@ -195,7 +192,7 @@ def config(
             console.print(f"[red]Unknown config key: {key}[/red]")
 
 
-@app.command()
+@cli.command()
 def init_db():
     """Initialize the database."""
     create_db_and_tables()
@@ -203,7 +200,7 @@ def init_db():
     console.print("[green]Database initialized[/green]")
 
 
-@app.command()
+@cli.command()
 def version():
     """Show version."""
     from projecthub import __version__
@@ -211,4 +208,4 @@ def version():
 
 
 if __name__ == "__main__":
-    app()
+    cli()
